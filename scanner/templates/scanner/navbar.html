@@ -1,9 +1,12 @@
 <a href="#main-content" class="skip-link"> Skip to main content</a>
+{% load static %}
 
 <nav class="site-navbar" aria-label="Main navigation">
     <div class="navbar-container">
         
-        <a href="{% url 'home' %}" class="navbar-brand"> WCAG Scanner</a> <!-- Logo / Name -->
+        <a href="{% url 'home' %}" class="navbar-brand">  
+            <img src="{% static 'Axesisibility_logo.png' alt="Axesibility Logo"%}">Axesibility
+        </a> <!-- Logo / Name -->
 
         <div class="navbar-links">
             <a href="{% url 'home' %}"
@@ -16,7 +19,6 @@
                    {% if request.resolver_match.url_name == "scan_history" %}
                        aria-current="page"
                    {% endif %}> My Scan History </a> <!-- automaticly generates scan history -->
-
                 <span class="navbar-user"> {{ user.username }} </span>
 
                 <form method="post"
