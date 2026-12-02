@@ -262,6 +262,8 @@
         </script>
     {% endif %}
 
+{% include "scanner/footer.html" %} <!-- footer -->
+
 {{ chart_data|json_script:"comparison-chart-data" }}
 <script src="{% static 'scanner/comparison.js' %}" defer></script>
 </body>

@@ -23,7 +23,7 @@ class WebsiteScanForm(forms.Form): # creating the form
             raise forms.ValidationError(
                 "Please enter a URL starting with http:// or https://."
             )
-        hostname = parsed_url.hostname # assign hostname before using it.
+        hostname = parsed_url.hostname # assign hostname before using it
 
         if not hostname:
             raise forms.ValidationError(
@@ -31,12 +31,12 @@ class WebsiteScanForm(forms.Form): # creating the form
             )
         hostname = hostname.lower().rstrip(".")
 
-        if parsed_url.username or parsed_url.password: # reject embedded usernames and passwords.
+        if parsed_url.username or parsed_url.password: # reject embedded usernames and passwords
             raise forms.ValidationError(
                 "Website URLs must not contain login credentials."
             )
         try:
-            port = parsed_url.port # restrict ports to standard web ports.
+            port = parsed_url.port # restrict ports to standard web ports
         except ValueError:
             raise forms.ValidationError(
                 "The website URL contains an invalid port."
@@ -47,24 +47,24 @@ class WebsiteScanForm(forms.Form): # creating the form
                 "Only standard HTTP and HTTPS ports are allowed."
             )
 
-        if hostname == "localhost" or hostname.endswith(".localhost"): # Block localhost and its subdomains.
+        if hostname == "localhost" or hostname.endswith(".localhost"): # block localhost and its subdomains
             raise forms.ValidationError(
                 "Localhost addresses cannot be scanned."
             )
 
-        try: # Reject private, loopback and other non-public IP addresses.
+        try: # check if hostname is valid IP address
             ip = ipaddress.ip_address(hostname)
         except ValueError:
-            ip = None # The hostname is a domain name.
+            ip = None # hostname is domain name if not an IP address
             
-        if ip is not None: # The hostname is a domain name, not an IP literal.
+        if ip is not None: # check if private/not public / cannot be scanned
             if not ip.is_global:
                 raise forms.ValidationError(
-                    "Private or non-public IP addresses cannot be scanned."
+                    "Private or non public IP addresses cannot be scanned."
                 )
             return url
     
-        try: # Resolve domain names and inspect their IP addresses.
+        try: # Resolve domain names and inspect their IP addresses
             addresses = socket.getaddrinfo(
                 hostname,
                 port or (443 if parsed_url.scheme == "https" else 80),
@@ -75,12 +75,12 @@ class WebsiteScanForm(forms.Form): # creating the form
                 "The website hostname could not be resolved."
             )
 
-        if not addresses:
+        if not addresses: # check if hostname resolved any IP addresses
             raise forms.ValidationError(
                 "The website hostname has no valid IP address."
             )
 
-        for address in addresses:
+        for address in addresses: # check all resolved IP for public accessility
             resolved_ip = address[4][0]
             try:
                 ip = ipaddress.ip_address(resolved_ip)
@@ -88,7 +88,7 @@ class WebsiteScanForm(forms.Form): # creating the form
                 raise forms.ValidationError(
                     "The website resolved to an invalid IP address."
                 )
-            if not ip.is_global:
+            if not ip.is_global: # reject any private/not public IP
                 raise forms.ValidationError(
                     "This website resolves to a private or non-public IP address."
                 )
