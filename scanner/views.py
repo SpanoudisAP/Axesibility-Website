@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.contrib import messages
 from .forms import WebsiteScanForm # imports the form
 from .models import Scan # scaner
-from .accessibility import scan_website, ScanError # connect accesibility.py and scaner failure 
+from .accessibility import scan_website, validate_help_url, ScanError 
 from .registration_forms import UserRegistrationForm
 from .pdf_reports import generate_scan_pdf
 from urllib.parse import urlsplit, urlunsplit
@@ -115,7 +115,7 @@ def scan_results(request, scan_id):
             id=scan_id,
             user=request.user,
         )
-    else: # Check that the scan belongs to this guest session
+    else: # Check the scan belongs to this guest session
         guest_scan_ids = request.session.get(
             "guest_scan_ids", []
         )
@@ -129,6 +129,7 @@ def scan_results(request, scan_id):
 
     summary = scan.results.get("summary", {})
     violations = scan.results.get("violations", [])
+    violations = [{**violation, "help_url": validate_help_url(violation.get("help_url")),} for violation in violations] # validates already used links without modifing the database
     passes = scan.results.get("passes", [])
     incomplete = scan.results.get("incomplete", [])
 

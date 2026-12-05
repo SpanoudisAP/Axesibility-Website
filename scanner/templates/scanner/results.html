@@ -127,34 +127,30 @@
                                             {{ node.target|join:", " }}
                                         </code>
                                         <p> <strong>Suggested Fix:</strong> </p>
-                                        <p> {{ node.failure_summary|default:"Review this element against the accessibility requirement."|linebreaksbr }} </p>
+                                        <p> {{ node.failure_summary|default:"Review element against the accessibility requirement."|linebreaksbr }} </p>
                                     </div>
                                 {% empty %}
                                     <p> No individual elements were reported. </p>
                                 {% endfor %}
                             </details>
 
-                            <p>
-                                <a href="{{ violation.help_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer">
-                                    Learn how to fix this issue
-                                    (opens in a new tab)
-                                </a>
-                            </p>
+                            {% if violation.help_url %}
+                                <p>
+                                    <a href="{{ violation.help_url }}" target="_blank"rel="noopener noreferrer"> Learn how to fix this issue (opens in a new tab)</a>
+                                </p>
+                            {% endif %}
                         </article>
                     {% endfor %}
                 </div>
             {% else %}
                 <p>
-                    No violations were detected by the
-                    automated accessibility checks.
+                    No violations were detected by the automated accessibility checks.
                     This does not guarantee full WCAG 2.2 compliance.
                 </p>
             {% endif %}
         </section>
 
-        <section aria-labelledby="review-heading"> <!-- -->
+        <section aria-labelledby="review-heading">
             <h2 id="review-heading">
                 Checks Requiring Manual Review
             </h2>
@@ -180,7 +176,7 @@
         <section aria-labelledby="error-heading">
             <h2 id="error-heading">Scan Failed</h2>
             <p role="alert">
-                {{ scan.results.error|default:"The scan could not be completed." }}
+                {{ scan.results.error|default:"Scan could not be completed." }}
             </p>
         </section>
 

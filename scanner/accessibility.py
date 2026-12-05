@@ -89,10 +89,29 @@ def handle_browser_request(route): # validates browser and blocks rederection
     if 300 <= response.status < 400 and response.status != 304:
         route.abort("blockedbyclient")
         return
-
+    
     route.fulfill(response=response)
 
-def scan_website(url): # opens chromium
+def validate_help_url(url): # only Deque University links
+    if not isinstance(url, str):
+        return ""
+    try:
+        parsed = urlsplit(url)
+
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname == "dequeuniversity.com"
+            and parsed.username is None
+            and parsed.password is None
+            and parsed.port in (None, 443)
+        ):
+            return url
+        
+    except ValueError:
+        pass
+    return ""
+
+def scan_website(url): 
     validate_scan_url(url)
     try:
         with sync_playwright() as playwright:
@@ -146,7 +165,7 @@ def scan_website(url): # opens chromium
                         "impact": rule["impact"],
                         "description": rule["description"],
                         "help": rule["help"],
-                        "help_url": rule["helpUrl"],
+                        "help_url": validate_help_url(rule.get("helpUrl")),
                         "tags": rule["tags"],
                         "nodes": [
                             {
@@ -172,7 +191,7 @@ def scan_website(url): # opens chromium
                         "impact": rule["impact"],
                         "description": rule["description"],
                         "help": rule["help"],
-                        "help_url": rule["helpUrl"],
+                        "help_url": validate_help_url(rule.get("helpUrl")),
                         "nodes_count": len(rule["nodes"])
                     })
 
