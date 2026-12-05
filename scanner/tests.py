@@ -230,8 +230,8 @@ class ScannerAndPDFTests(TestCase):
         mock_browser = mock_manager.chromium.launch.return_value
         mock_context = mock_browser.new_context.return_value
         mock_page = mock_context.new_page.return_value
+        mock_page.url = "https://example.com"
         mock_page.content.return_value = "<html><body></body></html>"
-        mock_browser.new_page.return_value = mock_page
         mock_page.evaluate.return_value = (self.sample_axe_results)
 
         results = scan_website("https://example.com")
@@ -371,398 +371,389 @@ class ApplicationAccessibilityTests(StaticLiveServerTestCase):
             },
         )
 
-def check_accessibility(self, path, authenticated=False):
-    url = self.live_server_url + path
-    login_url = self.live_server_url + reverse("login")
-    home_url = self.live_server_url + reverse("home")
+    def check_accessibility(self, path, authenticated=False):
+        url = self.live_server_url + path
+        login_url = self.live_server_url + reverse("login")
+        home_url = self.live_server_url + reverse("home")
 
-    def run_browser_test():
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+        def run_browser_test():
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(headless=True)
 
-            try:
-                context = browser.new_context()
-                page = context.new_page()
+                try:
+                    context = browser.new_context()
+                    page = context.new_page()
 
-                if authenticated:
-                    page.goto(login_url)
+                    if authenticated:
+                        page.goto(login_url)
 
-                    page.locator(
-                        'input[name="username"]'
-                    ).fill("accessibility_test_user")
+                        page.locator(
+                            'input[name="username"]'
+                        ).fill("accessibility_test_user")
 
-                    page.locator(
-                        'input[name="password"]'
-                    ).fill("TestPassword123!")
+                        page.locator(
+                            'input[name="password"]'
+                        ).fill("TestPassword123!")
 
-                    page.locator(
-                        'button[type="submit"]'
-                    ).click()
+                        page.locator(
+                            'button[type="submit"]'
+                        ).click()
 
-                    page.wait_for_url(home_url)
+                        page.wait_for_url(home_url)
 
-                page.goto(url, wait_until="domcontentloaded")
+                    page.goto(url, wait_until="domcontentloaded")
 
-                # Load axe-core.
-                page.add_script_tag(url=AXE_CORE_URL)
+                    # Load axe-core.
+                    page.add_script_tag(url=AXE_CORE_URL)
 
-                return page.evaluate(
-                    """
-                    async () => {
-                        return await axe.run(document, {
-                            runOnly: {
-                                type: "tag",
-                                values: [
-                                    "wcag2a",
-                                    "wcag2aa",
-                                    "wcag21a",
-                                    "wcag21aa",
-                                    "wcag22aa",
-                                    "best-practice"
-                                ]
-                            }
-                        });
-                    }
-                    """
-                )
-            finally:
-                browser.close()
+                    return page.evaluate(
+                        """
+                        async () => {
+                            return await axe.run(document, {
+                                runOnly: {
+                                    type: "tag",
+                                    values: [
+                                        "wcag2a",
+                                        "wcag2aa",
+                                        "wcag21a",
+                                        "wcag21aa",
+                                        "wcag22aa",
+                                        "best-practice"
+                                    ]
+                                }
+                            });
+                        }
+                        """
+                    )
+                finally:
+                    browser.close()
 
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        results = executor.submit(run_browser_test).result()
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            results = executor.submit(run_browser_test).result()
 
-    violations = results["violations"]
+        violations = results["violations"]
 
-    details = [
-        f"{violation['id']}: {violation['help']} "
-        f"({len(violation['nodes'])} elements)"
-        for violation in violations
-    ]
+        details = [
+            f"{violation['id']}: {violation['help']} "
+            f"({len(violation['nodes'])} elements)"
+            for violation in violations
+        ]
 
-    self.assertEqual(
-        violations,
-        [],
-        "Accessibility violations found:\n"
-        + "\n".join(details),
-    )
-
-
-    def test_homepage_accessibility(self):
-        self.check_accessibility(
-            reverse("home")
+        self.assertEqual(
+            violations,
+            [],
+            "Accessibility violations found:\n"
+            + "\n".join(details),
         )
 
-    def test_login_accessibility(self):
-        self.check_accessibility(
-            reverse("login")
-        )
 
-    def test_results_accessibility(self):
-        self.check_accessibility(
-            reverse("scan_results", args=[self.scan.id]),
-            authenticated=True,
-        )
-
-    def test_history_accessibility(self):
-        self.check_accessibility(
-            reverse("scan_history"),
-            authenticated=True,
-        )
-
-    def test_results_accessibility(self):
-        self.login()
-        self.check_accessibility(
-            reverse(
-                "scan_results",
-                args=[self.scan.id]
+        def test_homepage_accessibility(self):
+            self.check_accessibility(
+                reverse("home")
             )
-        )
+
+        def test_login_accessibility(self):
+            self.check_accessibility(
+                reverse("login")
+            )
+
+        def test_results_accessibility(self):
+            self.check_accessibility(
+                reverse("scan_results", args=[self.scan.id]),
+                authenticated=True,
+            )
+
+        def test_history_accessibility(self):
+            self.check_accessibility(
+                reverse("scan_history"),
+                authenticated=True,
+            )
 
 
-class ScannerSecurityTests(SimpleTestCase):
+    class ScannerSecurityTests(SimpleTestCase):
 
-    def test_rejects_localhost(self):
-        self.assertFalse(
-            is_safe_browser_request("http://localhost")
-        )
+        def test_rejects_localhost(self):
+            self.assertFalse(
+                is_safe_browser_request("http://localhost")
+            )
 
-    def test_rejects_loopback_ip(self):
-        self.assertFalse(
-            is_safe_browser_request("http://127.0.0.1")
-        )
+        def test_rejects_loopback_ip(self):
+            self.assertFalse(
+                is_safe_browser_request("http://127.0.0.1")
+            )
 
-    def test_rejects_private_ip(self):
-        self.assertFalse(
-            is_safe_browser_request("http://192.168.1.1")
-        )
+        def test_rejects_private_ip(self):
+            self.assertFalse(
+                is_safe_browser_request("http://192.168.1.1")
+            )
 
-    def test_rejects_nonstandard_port(self):
-        self.assertFalse(
-            is_safe_browser_request("https://example.com:8080")
-        )
+        def test_rejects_nonstandard_port(self):
+            self.assertFalse(
+                is_safe_browser_request("https://example.com:8080")
+            )
 
-    def test_rejects_unsupported_protocol(self):
-        self.assertFalse(
-            is_safe_browser_request("ftp://example.com")
-        )
+        def test_rejects_unsupported_protocol(self):
+            self.assertFalse(
+                is_safe_browser_request("ftp://example.com")
+            )
 
-    @patch("scanner.accessibility.socket.getaddrinfo")
-    def test_rejects_domain_resolving_to_private_ip(self, mock_dns):
-        mock_dns.return_value = [
-            (2, 1, 6, "",("10.0.0.5", 443))
-        ]
-        self.assertFalse(
-            is_safe_browser_request("https://example.com")
-        )
+        @patch("scanner.accessibility.socket.getaddrinfo")
+        def test_rejects_domain_resolving_to_private_ip(self, mock_dns):
+            mock_dns.return_value = [
+                (2, 1, 6, "",("10.0.0.5", 443))
+            ]
+            self.assertFalse(
+                is_safe_browser_request("https://example.com")
+            )
 
-    @patch("scanner.accessibility.socket.getaddrinfo")
-    def test_accepts_public_domain(self, mock_dns):
-        mock_dns.return_value = [
-            (2, 1, 6, "", ("93.184.215.14", 443))
-        ]
-        self.assertTrue(
-            is_safe_browser_request("https://example.com")
-        )
+        @patch("scanner.accessibility.socket.getaddrinfo")
+        def test_accepts_public_domain(self, mock_dns):
+            mock_dns.return_value = [
+                (2, 1, 6, "", ("93.184.215.14", 443))
+            ]
+            self.assertTrue(
+                is_safe_browser_request("https://example.com")
+            )
 
 
-class ScanComparisonTests(TestCase):
-    def setUp(self):
-        User = get_user_model()
-        self.user = User.objects.create_user(
-            username="comparison_user",
-            password="TestPassword123!"
-        )
-        self.other_user = User.objects.create_user(
-            username="other_comparison_user",
-            password="TestPassword456!"
-        )
-        self.old_scan = self.create_scan(
-            user=self.user,
-            url="https://example.com",
-            critical=3,
-            serious=4,
-            moderate=2,
-            minor=1,
-        )
-        self.new_scan = self.create_scan(
-            user=self.user,
-            url="https://example.com/",
-            critical=1,
-            serious=2,
-            moderate=1,
-            minor=1,
-        )
-        self.other_site_scan = self.create_scan(
-            user=self.user,
-            url="https://example.org",
-            critical=5,
-        )
-        self.other_user_scan = self.create_scan(
-            user=self.other_user,
-            url="https://example.com",
-            critical=7,
-        )
-        self.url = reverse("scan_comparison", args=[self.new_scan.id])
+    class ScanComparisonTests(TestCase):
+        def setUp(self):
+            User = get_user_model()
+            self.user = User.objects.create_user(
+                username="comparison_user",
+                password="TestPassword123!"
+            )
+            self.other_user = User.objects.create_user(
+                username="other_comparison_user",
+                password="TestPassword456!"
+            )
+            self.old_scan = self.create_scan(
+                user=self.user,
+                url="https://example.com",
+                critical=3,
+                serious=4,
+                moderate=2,
+                minor=1,
+            )
+            self.new_scan = self.create_scan(
+                user=self.user,
+                url="https://example.com/",
+                critical=1,
+                serious=2,
+                moderate=1,
+                minor=1,
+            )
+            self.other_site_scan = self.create_scan(
+                user=self.user,
+                url="https://example.org",
+                critical=5,
+            )
+            self.other_user_scan = self.create_scan(
+                user=self.other_user,
+                url="https://example.com",
+                critical=7,
+            )
+            self.url = reverse("scan_comparison", args=[self.new_scan.id])
 
-    def create_scan(
-        self,
-        user,
-        url,
-        critical=0,
-        serious=0,
-        moderate=0,
-        minor=0,
-        status="completed",
-    ):
-        return Scan.objects.create(
-            user=user,
-            url=url,
-            status=status,
-            results={
-                "summary": {
-                    "critical": critical,
-                    "serious": serious,
-                    "moderate": moderate,
-                    "minor": minor,
-                    "passed": 0,
-                    "manual_review": 0,
+        def create_scan(
+            self,
+            user,
+            url,
+            critical=0,
+            serious=0,
+            moderate=0,
+            minor=0,
+            status="completed",
+        ):
+            return Scan.objects.create(
+                user=user,
+                url=url,
+                status=status,
+                results={
+                    "summary": {
+                        "critical": critical,
+                        "serious": serious,
+                        "moderate": moderate,
+                        "minor": minor,
+                        "passed": 0,
+                        "manual_review": 0,
+                    },
+                    "violations": [],
+                    "passes": [],
+                    "incomplete": [],
                 },
-                "violations": [],
-                "passes": [],
-                "incomplete": [],
-            },
-        )
+            )
 
-    def test_guest_cannot_access_comparison(self):
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/login/", response.url)
+        def test_guest_cannot_access_comparison(self):
+            response = self.client.get(self.url)
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/login/", response.url)
 
-    def test_user_can_access_own_comparison(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "scanner/comparison.html")
+        def test_user_can_access_own_comparison(self):
+            self.client.force_login(self.user)
+            response = self.client.get(self.url)
+            self.assertEqual(response.status_code, 200)
+            self.assertTemplateUsed(response, "scanner/comparison.html")
 
-    def test_user_cannot_access_another_users_scan(self):
-        self.client.force_login(self.user)
-        url = reverse("scan_comparison", args=[self.other_user_scan.id])
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 404)
+        def test_user_cannot_access_another_users_scan(self):
+            self.client.force_login(self.user)
+            url = reverse("scan_comparison", args=[self.other_user_scan.id])
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
 
-    def test_only_matching_website_scans_included(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        matching_scans = response.context["matching_scans"]
-        scan_ids = [scan.id for scan in matching_scans]
-        self.assertEqual(scan_ids, [self.old_scan.id, self.new_scan.id])
-        self.assertNotIn(self.other_site_scan.id, scan_ids)
-        self.assertNotIn(self.other_user_scan.id, scan_ids)
+        def test_only_matching_website_scans_included(self):
+            self.client.force_login(self.user)
+            response = self.client.get(self.url)
+            matching_scans = response.context["matching_scans"]
+            scan_ids = [scan.id for scan in matching_scans]
+            self.assertEqual(scan_ids, [self.old_scan.id, self.new_scan.id])
+            self.assertNotIn(self.other_site_scan.id, scan_ids)
+            self.assertNotIn(self.other_user_scan.id, scan_ids)
 
-    def test_chart_data_contains_correct_values(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        chart_data = response.context["chart_data"]
-        self.assertEqual(len(chart_data), 2)
-        self.assertEqual(chart_data[0]["total"], 10)
-        self.assertEqual(chart_data[1]["total"], 5)
-        self.assertEqual(chart_data[0]["critical"], 3)
-        self.assertEqual(chart_data[1]["critical"], 1)
+        def test_chart_data_contains_correct_values(self):
+            self.client.force_login(self.user)
+            response = self.client.get(self.url)
+            chart_data = response.context["chart_data"]
+            self.assertEqual(len(chart_data), 2)
+            self.assertEqual(chart_data[0]["total"], 10)
+            self.assertEqual(chart_data[1]["total"], 5)
+            self.assertEqual(chart_data[0]["critical"], 3)
+            self.assertEqual(chart_data[1]["critical"], 1)
 
-    def test_comparison_calculates_improvement(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        comparison = response.context["comparison"]
-        self.assertEqual(comparison["before_total"], 10)
-        self.assertEqual(comparison["after_total"], 5)
-        self.assertEqual(comparison["difference"], -5)
-        self.assertEqual(comparison["trend"], "Improving")
-        self.assertEqual(comparison["categories"]["critical"]["difference"], -2)
+        def test_comparison_calculates_improvement(self):
+            self.client.force_login(self.user)
+            response = self.client.get(self.url)
+            comparison = response.context["comparison"]
+            self.assertEqual(comparison["before_total"], 10)
+            self.assertEqual(comparison["after_total"], 5)
+            self.assertEqual(comparison["difference"], -5)
+            self.assertEqual(comparison["trend"], "Improving")
+            self.assertEqual(comparison["categories"]["critical"]["difference"], -2)
 
-    def test_comparison_calculates_regression(self):
-        self.client.force_login(self.user)
-        worse_scan = self.create_scan(
-            user=self.user,
-            url="https://example.com",
-            critical=5,
-            serious=5,
-            moderate=3,
-            minor=2,
-        )
+        def test_comparison_calculates_regression(self):
+            self.client.force_login(self.user)
+            worse_scan = self.create_scan(
+                user=self.user,
+                url="https://example.com",
+                critical=5,
+                serious=5,
+                moderate=3,
+                minor=2,
+            )
 
-        response = self.client.get(
-            self.url,
-            {
-                "first": self.new_scan.id,
-                "second": worse_scan.id,
-            }
-        )
-        comparison = response.context["comparison"]
-        self.assertEqual(comparison["before_total"], 5)
-        self.assertEqual(comparison["after_total"], 15)
-        self.assertEqual(comparison["difference"], 10)
-        self.assertEqual(comparison["trend"], "More findings")
+            response = self.client.get(
+                self.url,
+                {
+                    "first": self.new_scan.id,
+                    "second": worse_scan.id,
+                }
+            )
+            comparison = response.context["comparison"]
+            self.assertEqual(comparison["before_total"], 5)
+            self.assertEqual(comparison["after_total"], 15)
+            self.assertEqual(comparison["difference"], 10)
+            self.assertEqual(comparison["trend"], "More findings")
 
-    def test_rejects_same_scan_selection(self):
-        self.client.force_login(self.user)
-        response = self.client.get(
-            self.url,
-            {
-                "first": self.new_scan.id,
-                "second": self.new_scan.id,
-            }
-        )
-        self.assertIsNone(response.context["comparison"])
-        self.assertIsNotNone(response.context["selection_error"])
+        def test_rejects_same_scan_selection(self):
+            self.client.force_login(self.user)
+            response = self.client.get(
+                self.url,
+                {
+                    "first": self.new_scan.id,
+                    "second": self.new_scan.id,
+                }
+            )
+            self.assertIsNone(response.context["comparison"])
+            self.assertIsNotNone(response.context["selection_error"])
 
-    def test_rejects_reversed_scan_order(self):
-        self.client.force_login(self.user)
-        response = self.client.get(
-            self.url,
-            {
-                "first": self.new_scan.id,
-                "second": self.old_scan.id,
-            }
-        )
-        self.assertIsNone(response.context["comparison"])
-        self.assertIsNotNone(response.context["selection_error"])
+        def test_rejects_reversed_scan_order(self):
+            self.client.force_login(self.user)
+            response = self.client.get(
+                self.url,
+                {
+                    "first": self.new_scan.id,
+                    "second": self.old_scan.id,
+                }
+            )
+            self.assertIsNone(response.context["comparison"])
+            self.assertIsNotNone(response.context["selection_error"])
 
-    def test_rejects_invalid_scan_id(self):
-        self.client.force_login(self.user)
-        response = self.client.get(
-            self.url,
-            {
-                "first": "invalid",
-                "second": self.new_scan.id,
-            }
-        )
-        self.assertIsNone(response.context["comparison"])
-        self.assertIsNotNone(response.context["selection_error"])
+        def test_rejects_invalid_scan_id(self):
+            self.client.force_login(self.user)
+            response = self.client.get(
+                self.url,
+                {
+                    "first": "invalid",
+                    "second": self.new_scan.id,
+                }
+            )
+            self.assertIsNone(response.context["comparison"])
+            self.assertIsNotNone(response.context["selection_error"])
 
-    def test_cannot_select_another_users_scan(self):
-        self.client.force_login(self.user)
-        response = self.client.get(
-            self.url,
-            {
-                "first": self.old_scan.id,
-                "second": self.other_user_scan.id,
-            }
-        )
-        self.assertIsNone(response.context["comparison"])
-        self.assertIsNotNone(response.context["selection_error"])
+        def test_cannot_select_another_users_scan(self):
+            self.client.force_login(self.user)
+            response = self.client.get(
+                self.url,
+                {
+                    "first": self.old_scan.id,
+                    "second": self.other_user_scan.id,
+                }
+            )
+            self.assertIsNone(response.context["comparison"])
+            self.assertIsNotNone(response.context["selection_error"])
 
-    def test_cannot_select_different_website(self):
-        self.client.force_login(self.user)
-        response = self.client.get(
-            self.url,
-            {
-                "first": self.old_scan.id,
-                "second": self.other_site_scan.id,
-            }
-        )
-        self.assertIsNone(response.context["comparison"])
-        self.assertIsNotNone(response.context["selection_error"])
+        def test_cannot_select_different_website(self):
+            self.client.force_login(self.user)
+            response = self.client.get(
+                self.url,
+                {
+                    "first": self.old_scan.id,
+                    "second": self.other_site_scan.id,
+                }
+            )
+            self.assertIsNone(response.context["comparison"])
+            self.assertIsNotNone(response.context["selection_error"])
 
-    def test_failed_scan_cannot_be_compared(self):
-        self.client.force_login(self.user)
-        failed_scan = self.create_scan(
-            user=self.user,
-            url="https://example.com",
-            status="failed",
-        )
-        url = reverse("scan_comparison", args=[failed_scan.id])
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 404)
+        def test_failed_scan_cannot_be_compared(self):
+            self.client.force_login(self.user)
+            failed_scan = self.create_scan(
+                user=self.user,
+                url="https://example.com",
+                status="failed",
+            )
+            url = reverse("scan_comparison", args=[failed_scan.id])
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
 
 
-    def test_history_comparison_availability(self):
-        self.client.force_login(self.user)
-        response = self.client.get(reverse("scan_history"))
-        self.assertEqual(response.status_code, 200)
-        scans = {scan.id: scan for scan in response.context["scans"]}
-        self.assertTrue(scans[self.old_scan.id].can_compare) # both scans of example.com can be compared
-        self.assertTrue(scans[self.new_scan.id].can_compare)
-        self.assertFalse(scans[self.other_site_scan.id].can_compare)  # only one scan exists for example.org
-        self.assertNotIn(self.other_user_scan.id, scans)  # another user's scan must not appear
+        def test_history_comparison_availability(self):
+            self.client.force_login(self.user)
+            response = self.client.get(reverse("scan_history"))
+            self.assertEqual(response.status_code, 200)
+            scans = {scan.id: scan for scan in response.context["scans"]}
+            self.assertTrue(scans[self.old_scan.id].can_compare) # both scans of example.com can be compared
+            self.assertTrue(scans[self.new_scan.id].can_compare)
+            self.assertFalse(scans[self.other_site_scan.id].can_compare)  # only one scan exists for example.org
+            self.assertNotIn(self.other_user_scan.id, scans)  # another user's scan must not appear
 
-class ScanRateLimitTests(TestCase):
+    class ScanRateLimitTests(TestCase):
 
-    @patch("scanner.views.scan_rate_limit_exceeded")
-    @patch("scanner.views.scan_website")
-    def test_rate_limit_prevents_scan_creation(
-        self,
-        mock_scan_website,
-        mock_rate_limit,
-    ):
-        
-        mock_rate_limit.return_value = True # Simulate a user who has reached the scan limit
+        @patch("scanner.views.scan_rate_limit_exceeded")
+        @patch("scanner.views.scan_website")
+        def test_rate_limit_prevents_scan_creation(
+            self,
+            mock_scan_website,
+            mock_rate_limit,
+        ):
+            
+            mock_rate_limit.return_value = True # Simulate a user who has reached the scan limit
 
-        response = self.client.post(
-            reverse("home"),
-            {"url": "https://example.com"},
-        )
-        self.assertEqual(response.status_code, 200) # homepage should display the error
-        self.assertContains(response, "You have reached the scan limit.")
-        self.assertEqual(Scan.objects.count(), 0) # no scan created
-        mock_scan_website.assert_not_called() # accessibility scanner must not run
-        mock_rate_limit.assert_called_once() # rate limit check must have been performed
+            response = self.client.post(
+                reverse("home"),
+                {"url": "https://example.com"},
+            )
+            self.assertEqual(response.status_code, 200) # homepage should display the error
+            self.assertContains(response, "You have reached the scan limit.")
+            self.assertEqual(Scan.objects.count(), 0) # no scan created
+            mock_scan_website.assert_not_called() # accessibility scanner must not run
+            mock_rate_limit.assert_called_once() # rate limit check must have been performed

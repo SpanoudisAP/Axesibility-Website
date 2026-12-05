@@ -5,7 +5,7 @@
     <div class="navbar-container">
         
         <a href="{% url 'home' %}" class="navbar-brand">  
-            <img src="{% static 'Axesisibility_logo.png' alt="Axesibility Logo"%}">Axesibility
+            <img src="{% static 'Axesibility_logo_white.png' alt="Axesibility Logo"%}"> Axesibility
         </a> <!-- Logo / Name -->
 
         <div class="navbar-links">
@@ -18,11 +18,11 @@
                 <a href="{% url 'scan_history' %}"
                    {% if request.resolver_match.url_name == "scan_history" %}
                        aria-current="page"
-                   {% endif %}> My Scan History </a> <!-- automaticly generates scan history -->
+                   {% endif %}> My Scan History </a> 
                 <span class="navbar-user"> {{ user.username }} </span>
 
                 <form method="post"
-                      action="{% url 'logout' %}" class="navbar-logout"> <!-- secure logout -->
+                      action="{% url 'logout' %}" class="navbar-logout"> 
                     {% csrf_token %}
                     <button type="submit">
                         Logout

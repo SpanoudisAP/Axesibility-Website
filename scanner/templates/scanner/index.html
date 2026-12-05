@@ -5,15 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{% static 'scanner/style.css' %}">
-    <title>WCAG 2.2 Accessibility Scanner</title>
+    <title>Axesisibility-Homepage</title>
 </head>
 
 <body>
     {% include "scanner/navbar.html" %} <!-- navigation bar -->
     <main id="main-content" tabindex="-1">
         <section aria-labelledby="scanner-heading">
-            <h1 id="scanner-heading">Website Accessibility Scanner</h1>
-            <p> Scan a website for accessibility issues using WCAG 2.2 guidelines.</p>
+            <h1 id="scanner-heading"><img src="{% static 'Axesibility_logo_black.png' alt="Axesibility Logo"%}">Axesibility</h1>
+            <p>Website Accessibility Scanner-Scan a website for accessibility issues using WCAG 2.2 guidelines.</p>
 
             <form method="post"> <!-- sends the form data to django -->
                 {% csrf_token %} <!-- CSRF protection -->
@@ -68,9 +68,9 @@
                 </ul>
             {% else %}
                 {% if user.is_authenticated %}
-                    <p>You have no saved scans yet.</p>
+                    <p>You don't have any saved scans.</p>
                 {% else %}
-                    <p>Log in to save scans to your history. You can still scan websites as a guest.</p>
+                    <p>Log in to save scans in your history. You can still scan websites as a guest.</p>
                 {% endif %}
             {% endif %}
         </section> 

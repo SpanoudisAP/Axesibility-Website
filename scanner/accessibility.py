@@ -1,17 +1,17 @@
 import ipaddress
 import socket
 from urllib.parse import urlsplit
-from playwright.sync_api import ( # import the library  
+from playwright.sync_api import (  
     sync_playwright,
     TimeoutError as PlaywrightTimeoutError, 
-    Error as PlaywrightError,# recognize browser errors
+    Error as PlaywrightError,
 )
+
 NAVIGATION_TIMEOUT_MS = 20000 # scanner resource limits
 AXE_TIMEOUT_MS = 30000
 MAX_HTML_BYTES = 5 * 1024 * 1024
 
 class ScanError(Exception): # Error message
-    """An error that prevents a website scan from completing."""
     pass
 
 AXE_CORE_URL = (
@@ -57,7 +57,7 @@ def is_safe_browser_request(url):
             address = None
 
         if address is not None:
-            return address.is_global
+            return address.is_global and not address.is_multicast
 
         resolved = socket.getaddrinfo( # resolve domain names.
             hostname,
@@ -72,41 +72,45 @@ def is_safe_browser_request(url):
         for result in resolved: # every resolved address must be public.
             resolved_ip = result[4][0]
             address = ipaddress.ip_address(resolved_ip)
-            if not address.is_global:
+            if not address.is_global or address.is_multicast:
                 return False
         return True
 
     except (ValueError, OSError):
         return False
 
-def handle_browser_request(route):
-    """ Validate browser requests before allowing them."""
-    request_url = route.request.url
-    if not is_safe_browser_request(request_url): # allow only public HTTP/HTTPS destinations.
+def handle_browser_request(route): # validates browser and blocks rederection
+    if not is_safe_browser_request(route.request_url): 
         route.abort("blockedbyclient")
-
         return
     
-    route.continue_() # allow validated request.
+    response = route.fetch(max_redirects=0, timeout=NAVIGATION_TIMEOUT_MS,)
+
+    if 300 <= response.status < 400 and response.status != 304:
+        route.abort("blockedbyclient")
+        return
+
+    route.fulfill(response=response)
 
 def scan_website(url): # opens chromium
-    """Open a website and run axe-core accessibility checks."""
     validate_scan_url(url)
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
 
             try:  
-                context = browser.new_context(service_workers="block", accept_downloads=False,)# create isolated browser context.
-                context.route( "**/*", handle_browser_request)# validate before they continue.
+                context = browser.new_context(service_workers="block", accept_downloads=False,)# create isolated browser context
+                context.route_web_socket( "**/*", lambda websocket: websocket.close()) # websockets immidiatly get closed
                 page = context.new_page()
                 page.set_default_timeout(NAVIGATION_TIMEOUT_MS) # timeout 20000
                 page.goto(url, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT_MS,)
+                if not is_safe_browser_request(page.url):
+                    raise ScanError("The website redirected to an unsafe address.")
                 html = page.content()
                 if len(html.encode("utf-8")) > MAX_HTML_BYTES:
-                    raise ScanError("The website HTML is too large to scan.")  # Check size of loaded HTML document.
+                    raise ScanError("The website HTML is too large to scan.")  # Check size of loaded HTML document
                 
-                page.add_script_tag(url=AXE_CORE_URL) # Load axe-core accessibility library.
+                page.add_script_tag(url=AXE_CORE_URL) # Load axe-core accessibility library
 
                 # Run accessibility checks.
                 results = page.evaluate("""

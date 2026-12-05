@@ -5,8 +5,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accessibility Progress | Axesibility</title>
     <link rel="stylesheet" href="{% static 'scanner/style.css' %}">
+    <title>Axesibility-Accessibility Progress</title>
 </head>
 
 <body>
@@ -118,9 +118,7 @@
                     <div class="comparison-field">
                         <label for="first-scan"> Older Scan </label>
 
-                        <select id="first-scan"
-                                name="first"
-                                required>
+                        <select id="first-scan" name="first" required>
 
                             {% for scan in matching_scans %}
                             <option value="{{ scan.id }}"
@@ -136,9 +134,7 @@
 
                     <div class="comparison-field">
                         <label for="second-scan"> Newer Scan </label>
-                        <select id="second-scan"
-                                name="second"
-                                required>
+                        <select id="second-scan" name="second" required>
 
                             {% for scan in matching_scans %}
                             <option value="{{ scan.id }}"
@@ -153,9 +149,7 @@
                         </select>
                     </div>
 
-                    <button type="submit">
-                        Compare Scans
-                    </button>
+                    <button type="submit"> Compare Scans </button>
                 </form>
 
                 {% if selection_error %}
@@ -163,7 +157,7 @@
                 {% endif %}
 
             {% else %}
-                <p> Perform another scan of this webpage to enable comparison.</p>
+                <p> Do another scan of this webpage to enable comparison.</p>
             {% endif %}
         </section>
 
@@ -202,11 +196,7 @@
 
             <h3>Severity Breakdown</h3>
 
-            <div class="table-container"
-                 role="region"
-                 aria-label="Comparison breakdown"
-                 tabindex="0">
-
+            <div class="table-container" role="region" aria-label="Comparison breakdown" tabindex="0">
                 <table class="comparison-table">
                     <caption> Changes in detected findings between selected scans </caption>
 
@@ -249,8 +239,6 @@
             Changes to page content or scanning conditions can affect the results.
         </p>
     </main>
-
-    <footer><p>WCAG 2.2 Accessibility Scanner</p></footer>
 
     {% if selection_error %}
         <script>
