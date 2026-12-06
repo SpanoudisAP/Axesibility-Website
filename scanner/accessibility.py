@@ -1,6 +1,7 @@
 import ipaddress
 import socket
 from urllib.parse import urlsplit
+from pathlib import Path
 from playwright.sync_api import (  
     sync_playwright,
     TimeoutError as PlaywrightTimeoutError, 
@@ -14,23 +15,20 @@ MAX_HTML_BYTES = 5 * 1024 * 1024
 class ScanError(Exception): # Error message
     pass
 
-AXE_CORE_URL = (
-    "https://cdnjs.cloudflare.com/ajax/libs/"
-    "axe-core/4.10.3/axe.min.js"
+AXE_CORE_PATH = (
+    Path(__file__).resolve().parent
+    / "static"
+    / "scanner"
+    / "vendor"
+    / "axe.min.js"
 )
 
 def validate_scan_url(url): #Valideting URL
-    """Validate a URL before starting a website scan."""
     if not is_safe_browser_request(url):
-        raise ScanError(
-            "Invalid or unsafe website address. "
-            "Only public HTTP and HTTPS websites "
-            "using standard ports are supported."
-        )
+        raise ScanError()
     return url
 
 def is_safe_browser_request(url):
-    """ Check whether a browser request targets a public HTTP or HTTPS address."""
     try:
         parsed = urlsplit(url)
         if parsed.scheme not in ("http", "https"):
@@ -118,7 +116,7 @@ def scan_website(url):
             browser = playwright.chromium.launch(headless=True)
 
             try:  
-                context = browser.new_context(service_workers="block", accept_downloads=False,)# create isolated browser context
+                context = browser.new_context(service_workers="block", accept_downloads=False, bypass_csp=True,) # create isolated browser context
                 context.route_web_socket( "**/*", lambda websocket: websocket.close()) # websockets immidiatly get closed
                 page = context.new_page()
                 page.set_default_timeout(NAVIGATION_TIMEOUT_MS) # timeout 20000
@@ -129,7 +127,7 @@ def scan_website(url):
                 if len(html.encode("utf-8")) > MAX_HTML_BYTES:
                     raise ScanError("The website HTML is too large to scan.")  # Check size of loaded HTML document
                 
-                page.add_script_tag(url=AXE_CORE_URL) # Load axe-core accessibility library
+                page.add_script_tag(path=str(AXE_CORE_PATH)) # Load axe-core 
 
                 # Run accessibility checks.
                 results = page.evaluate("""

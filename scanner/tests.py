@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from .models import Scan
 from .forms import WebsiteScanForm
-from .accessibility import (scan_website, ScanError, AXE_CORE_URL, is_safe_browser_request,)
+from .accessibility import (scan_website, ScanError, AXE_CORE_PATH, is_safe_browser_request,)
 from .pdf_reports import generate_scan_pdf
 from playwright.sync_api import sync_playwright
 from unittest.mock import patch, MagicMock
@@ -403,8 +403,7 @@ class ApplicationAccessibilityTests(StaticLiveServerTestCase):
 
                     page.goto(url, wait_until="domcontentloaded")
 
-                    # Load axe-core.
-                    page.add_script_tag(url=AXE_CORE_URL)
+                    page.add_script_tag(path=str(AXE_CORE_PATH)) # load axe-core
 
                     return page.evaluate(
                         """
