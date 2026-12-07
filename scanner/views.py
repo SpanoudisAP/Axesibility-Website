@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
 from django.http import Http404, HttpResponse
 from django.core.cache import cache
 from django.utils import timezone
@@ -46,6 +47,29 @@ def scan_rate_limit_exceeded(request):
     cache.set(cache_key, timestamps, timeout=SCAN_WINDOW_SECONDS,)
     return False
 
+def transfer_guest_scans(request, user): # transfer guest scans to user account
+    guest_scan_ids = request.session.get("guest_scan_ids", [])
+
+    if not guest_scan_ids:
+        return
+
+    Scan.objects.filter(
+        id__in=guest_scan_ids,
+        user__isnull=True,
+    ).update(user=user)
+
+    request.session.pop("guest_scan_ids", None)
+
+class UserLoginView(LoginView):
+    template_name = "scanner/login.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        transfer_guest_scans(
+            self.request,
+            self.request.user,
+        )
+        return response
 
 def home(request): 
     if request.method == "POST": # check if form was submited by user
@@ -99,9 +123,11 @@ def home(request):
         form = WebsiteScanForm()
     
     if request.user.is_authenticated:  # Only registered users have personal scan history
-        scans = Scan.objects.filter(
-            user=request.user
-        ).order_by("-scanned_at")[:5]
+        scans = (  
+            Scan.objects.filter(user=request.user)
+            .defer("results")
+            .order_by("-scanned_at")[:5]
+            )
     else:
         scans = Scan.objects.none()
     return render(
@@ -150,7 +176,6 @@ def scan_results(request, scan_id):
     )
 
 def register(request):
-    """Register a new user and log them in."""
     if request.user.is_authenticated:  #check if loged in
         return redirect("home")
 
@@ -159,6 +184,7 @@ def register(request):
         if form.is_valid(): # valideting - creating account
             user = form.save()
             login(request, user) # automatic login
+            transfer_guest_scans(request, user)
             return redirect("home")
     else:
         form = UserRegistrationForm()
@@ -171,9 +197,11 @@ def register(request):
 
 @login_required(login_url="login") # require login
 def scan_history(request): 
-    scans = Scan.objects.filter( # retrieve scans belonging to user and sorts by date
-        user=request.user
-    ).order_by("-scanned_at")
+    scans = (
+        Scan.objects.filter(user=request.user) # retrieve scans belonging to user and sorts by date
+        .defer("results")
+        .order_by("-scanned_at")
+    )
 
     completed_counts = {} # Count completed scans for each normalized webpage URL
     for scan in scans:

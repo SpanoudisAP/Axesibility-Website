@@ -19,8 +19,7 @@ urlpatterns = [
 
     path(
         "login/",
-        auth_views.LoginView.as_view(
-            template_name="scanner/login.html",
+        views.UserLoginView.as_view(
             redirect_authenticated_user=True,
             next_page="home",
         ),
