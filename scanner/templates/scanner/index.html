@@ -12,10 +12,10 @@
     {% include "scanner/navbar.html" %} <!-- navigation bar -->
     <main id="main-content" tabindex="-1">
         <section aria-labelledby="scanner-heading">
-            <h1 id="scanner-heading"><img src="{% static 'Axesibility_logo_black.png' alt="Axesibility Logo"%}">Axesibility</h1>
+            <h1 id="scanner-heading"><img src="{% static 'Axesibility_logo_black.png' alt=""%}">Axesibility</h1>
             <p>Website Accessibility Scanner-Scan a website for accessibility issues using WCAG 2.2 guidelines.</p>
 
-            <form method="post"> <!-- sends the form data to django -->
+            <form method="post" id="scan-form"> <!-- sends the form data to django -->
                 {% csrf_token %} <!-- CSRF protection -->
                 {% if form.non_field_errors %} <!-- ensures error appears only when there are errors-->
                     <div class="form-error" role="alert">
@@ -33,12 +33,13 @@
                     <p class="form-error">{{ error }}</p>
                 {% endfor %}
 
-                <button type="submit"> Scan Website</button>
-            </form>
+                <button type="submit" id="scan-button"> Scan Website</button>
 
-            {% if message %}  <!-- displays confirmation message when one is provided. -->
-                <p id="message" role="status">{{ message }}</p>
-            {% endif %}
+                <div id="scan-loading" class="scan-loading" role="status">
+                    <span id="scan-spinner" class="scan-spinner" aria-hidden="true" hidden></span>
+                    <span id="scan-loading-message"></span>
+                </div>
+            </form>
         </section>
 
         <section aria-labelledby="recent-scans-heading">
@@ -77,5 +78,6 @@
     </main>
 
     {% include "scanner/footer.html" %} <!-- footer -->
+<script src="{% static 'scanner/scan.js' %}"></script>
 </body>
 </html>

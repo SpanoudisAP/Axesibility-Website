@@ -4,24 +4,21 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.core.cache import cache
 from django.utils import timezone
-from django.contrib import messages
-from .forms import WebsiteScanForm # imports the form
-from .models import Scan # scaner
+from .forms import WebsiteScanForm 
+from .models import Scan 
 from .accessibility import scan_website, validate_help_url, ScanError 
 from .registration_forms import UserRegistrationForm
 from .pdf_reports import generate_scan_pdf
 from urllib.parse import urlsplit, urlunsplit
 import hashlib
+import logging
 
 SCAN_LIMIT = 5
 SCAN_WINDOW_SECONDS = 600
 
+logger = logging.getLogger(__name__)
 
-def scan_rate_limit_exceeded(request):
-    """
-    Allow up to five scan attempts per session
-    within a rolling ten-minute window.
-    """
+def scan_rate_limit_exceeded(request): 
     if not request.session.session_key:
         request.session.create()
     session_key = request.session.session_key
@@ -55,8 +52,8 @@ def home(request):
         if form.is_valid(): # save valid URL, creates database
             if scan_rate_limit_exceeded(request): # time limit check
                 form.add_error(None,
-                    "You have reached the scan limit. "
-                    "Please wait before submitting another website.")
+                    "You reached the scan limit."
+                    "Please wait 10 minutes before trying again.")
             else:
                 scan_user = (   # Assign the scan to an account only if logged in
                     request.user
@@ -88,6 +85,13 @@ def home(request):
                     scan.status = "failed"
                     scan.results = {"error": str(error)}
                     scan.save(update_fields=["results", "status"])
+
+                except Exception:
+                    logger.exception("Unexpected error during scan %s", scan.id)
+                    scan.status = "failed"
+                    scan.results = {"error": ( "There was an error while processing your scan. Please try again.")}
+                scan.save(update_fields=["results", "status"])
+
                 return redirect("scan_results", scan_id=scan.id)    # redirect to results
 
     else:
