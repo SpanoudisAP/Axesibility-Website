@@ -19,19 +19,21 @@ SCAN_WINDOW_SECONDS = 600
 logger = logging.getLogger(__name__)
 
 def scan_rate_limit_exceeded(request): 
-    if not request.session.session_key:
-        request.session.create()
-    session_key = request.session.session_key
+    if request.user.is_authenticated:
+        identifier = f"user:{request.user.id}"
+    else:
+        ip_address = request.META.get("REMOTE_ADDR") or "unknown"
+        identifier = f"guest:{ip_address}"
 
-    session_hash = hashlib.sha256( # Avoid storing the raw session key in cache keys
-        session_key.encode("utf-8")
+    identifier_hash = hashlib.sha256( # avoid storing the raw session key in cache keys
+        identifier.encode("utf-8")
     ).hexdigest()
 
-    cache_key = f"scan_rate_limit:{session_hash}"
+    cache_key = f"scan_rate_limit:{identifier_hash}"
     now = timezone.now().timestamp()
-    timestamps = cache.get(cache_key, []) # Retrieve previous scan timestamps
+    timestamps = cache.get(cache_key, []) # retrieve previous scan timestamps
     
-    timestamps = [ # Remove timestamps older than ten minutes
+    timestamps = [ # remove timestamps older than ten minutes
         timestamp
         for timestamp in timestamps
         if now - timestamp < SCAN_WINDOW_SECONDS
@@ -52,8 +54,7 @@ def home(request):
         if form.is_valid(): # save valid URL, creates database
             if scan_rate_limit_exceeded(request): # time limit check
                 form.add_error(None,
-                    "You reached the scan limit."
-                    "Please wait 10 minutes before trying again.")
+                    "You reached the scan limit. Please wait 10 minutes before trying again.")
             else:
                 scan_user = (   # Assign the scan to an account only if logged in
                     request.user
@@ -170,7 +171,6 @@ def register(request):
 
 @login_required(login_url="login") # require login
 def scan_history(request): 
-    """Display the authenticated user's scan history."""
     scans = Scan.objects.filter( # retrieve scans belonging to user and sorts by date
         user=request.user
     ).order_by("-scanned_at")
@@ -192,11 +192,7 @@ def scan_history(request):
     )
 
 def download_scan_pdf(request, scan_id):
-    """
-    Download an accessibility report as PDF.
-    Registered users can download their own reports.
-    Guests can download reports belonging to their session.
-    """
+
     if request.method != "GET": # allows downloads only through GET requests
         return HttpResponse(
             "Method not allowed.",
@@ -224,7 +220,7 @@ def download_scan_pdf(request, scan_id):
    
     if scan.status != "completed": # generate PDFs only for completed scans
         return HttpResponse(
-            "PDF report is unavailable because the scan has not completed successfully.",
+            "PDF report is unavailable the scan has not completed.",
             status=409,
         )
     pdf_data = generate_scan_pdf(scan) # generate PDF 
@@ -240,9 +236,6 @@ def download_scan_pdf(request, scan_id):
     return response
 
 def normalize_comparison_url(url):
-    """
-    Normalize a URL so scans of the same page can be grouped together.
-    """
     parsed = urlsplit(url.strip())
 
     scheme = parsed.scheme.lower()
@@ -270,10 +263,6 @@ def normalize_comparison_url(url):
 
 @login_required(login_url="login")
 def scan_comparison(request, scan_id):
-    """
-    Compare completed scans of the same page.
-    Only scans belonging to the logged-in user can be included.
-    """
     base_scan = get_object_or_404(  # the starting scan must belong to the user
         Scan,
         id=scan_id,
