@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | WCAG Scanner</title>
+    <title>Login-Axesibility</title>
     <link rel="stylesheet" href="{% static 'scanner/style.css' %}">
 </head>
 
@@ -19,7 +19,6 @@
 
         {% if form.non_field_errors %}
             <div class="form-error" role="alert">
-                <p>Login failed. Please check your details.</p>
                 {{ form.non_field_errors }} <!-- authentication errors -->
             </div>
         {% endif %}
@@ -40,13 +39,18 @@
                     autocomplete="username" 
                     required
                     {% if form.username.errors %}
+                        aria-invalid="true"
+                        aria-describedby="username-errors"
+                    {% endif %}>
+
+                    {% if form.username.errors %}
                         <div class="form-error" id="username-errors">
                             {{ form.username.errors }}
                         </div>
-                    {% endif %}>
+                    {% endif %}
             </div>
 
-            <div class="form-group" style="margin-bottom: 16px;">
+            <div class="form-group login-password-group ">
                 <label for="{{ form.password.id_for_label }}">Password </label>
                 <input type="password"
                     name="{{ form.password.html_name }}"

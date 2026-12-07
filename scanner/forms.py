@@ -90,7 +90,7 @@ class WebsiteScanForm(forms.Form): # creating the form
                 )
             if not ip.is_global: # reject any private/not public IP
                 raise forms.ValidationError(
-                    "This website resolves to a private or non-public IP address."
+                    "This website resolves to a private or non public IP address."
                 )
 
         return url

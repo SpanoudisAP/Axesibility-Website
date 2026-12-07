@@ -29,9 +29,13 @@
                 
                 {{ form.url }}
 
-                {% for error in form.url.errors %} <!-- displays any URL validation errors -->
-                    <p class="form-error">{{ error }}</p>
-                {% endfor %}
+                {% if form.url.errors %}  <!-- displays any URL validation errors -->
+                    <div id="{{ form.url.auto_id }}_error" class="form-error" role="alert">
+                        {% for error in form.url.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
 
                 <button type="submit" id="scan-button"> Scan Website</button>
 
