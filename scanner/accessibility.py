@@ -25,7 +25,7 @@ AXE_CORE_PATH = (
 
 def validate_scan_url(url): #Valideting URL
     if not is_safe_browser_request(url):
-        raise ScanError()
+        raise ScanError(" Invalid or unsafe website. Only public HTTP and HTTPS websites using standard ports are supported.")
     return url
 
 def is_safe_browser_request(url):
@@ -78,17 +78,35 @@ def is_safe_browser_request(url):
         return False
 
 def handle_browser_request(route): # validates browser and blocks rederection
-    if not is_safe_browser_request(route.request_url): 
-        route.abort("blockedbyclient")
-        return
-    
-    response = route.fetch(max_redirects=0, timeout=NAVIGATION_TIMEOUT_MS,)
+    response = None
+    try:
+        if not is_safe_browser_request(route.request.url):
+            route.abort("blockedbyclient")
+            return
 
-    if 300 <= response.status < 400 and response.status != 304:
-        route.abort("blockedbyclient")
-        return
-    
-    route.fulfill(response=response)
+        response = route.fetch(
+            max_redirects=0,
+            timeout=NAVIGATION_TIMEOUT_MS,
+        )
+
+        if 300 <= response.status < 400 and response.status != 304:
+            route.abort("blockedbyclient")
+            return
+
+        route.fulfill(response=response)
+    except PlaywrightError:
+        try:
+            route.abort("failed")
+        except PlaywrightError:
+            # The request may already be handled or cancelled.
+            pass
+
+    finally:
+        if response is not None:
+            try:
+                response.dispose()
+            except PlaywrightError:
+                pass
 
 def validate_help_url(url): # only Deque University links
     if not isinstance(url, str):
@@ -114,9 +132,11 @@ def scan_website(url):
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
+            context = None
 
             try:  
                 context = browser.new_context(service_workers="block", accept_downloads=False, bypass_csp=True,) # create isolated browser context
+                context.route("**/*", handle_browser_request)
                 context.route_web_socket( "**/*", lambda websocket: websocket.close()) # websockets immidiatly get closed
                 page = context.new_page()
                 page.set_default_timeout(NAVIGATION_TIMEOUT_MS) # timeout 20000
@@ -220,7 +240,11 @@ def scan_website(url):
                     }
                 }
             finally:
-                browser.close()
+                try:
+                    if context is not None:
+                        context.close()
+                finally:
+                    browser.close()
 
     except ScanError:
         raise

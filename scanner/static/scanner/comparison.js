@@ -13,10 +13,10 @@
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
     const series = [
-        { key: "critical", color: "#e21212" },
-        { key: "serious", color: "#c2410c" },
-        { key: "moderate", color: "#a16207" },
-        { key: "minor", color: "#2563eb" }
+        { key: "critical", color: "#e21212", dash: "none", marker: "circle"},
+        { key: "serious", color: "#c2410c", dash: "9 5", marker: "square" },
+        { key: "moderate", color: "#a16207", dash: "2 5", marker: "triangle"  },
+        { key: "minor", color: "#2563eb", dash: "9 5", marker: "diamond" }
     ];
     const values = data.flatMap(item => series.map(s => Number(item[s.key]) || 0));
     const maximum = Math.max(1, ...values);
@@ -29,6 +29,45 @@
         if (text !== undefined) {element.textContent = text;}
         svg.appendChild(element);
         return element;
+    }
+
+    function addMarker(x, y, series) {
+        const color = series.color;
+
+        switch (series.marker) {
+            case "circle":
+                addElement("circle", {
+                    cx: x,
+                    cy: y,
+                    r: 4,
+                    fill: color
+                });
+                break;
+
+            case "square":
+                addElement("rect", {
+                    x: x - 4,
+                    y: y - 4,
+                    width: 8,
+                    height: 8,
+                    fill: color
+                });
+                break;
+
+            case "triangle":
+                addElement("polygon", {
+                    points: `${x},${y - 5} ${x + 5},${y + 4} ${x - 5},${y + 4}`,
+                    fill: color
+                });
+                break;
+
+            case "diamond":
+                addElement("polygon", {
+                    points: `${x},${y - 5} ${x + 5},${y} ${x},${y + 5} ${x - 5},${y}`,
+                    fill: color
+                });
+                break;
+        }
     }
 
     function xPosition(index) {return margin.left + (index / (data.length - 1)) * plotWidth;}
@@ -84,14 +123,17 @@
             fill: "none",
             stroke: s.color,
             "stroke-width": 3,
+            "stroke-dasharray": s.dash,
             "stroke-linecap": "round",
             "stroke-linejoin": "round"
         });
 
         data.forEach((item, index) => {
-            addElement("circle", {
-                cx: xPosition(index),
-                cy: yPosition(Number(item[s.key]) || 0), r: 4, fill: s.color});
+            addMarker(
+                xPosition(index),
+                yPosition(Number(item[s.key]) || 0),
+                s
+            );
         });
-    });
+    })
 })();
