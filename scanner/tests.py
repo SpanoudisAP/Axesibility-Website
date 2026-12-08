@@ -13,7 +13,7 @@ from unittest.mock import patch, MagicMock
 from concurrent.futures import ThreadPoolExecutor
 from .views import scan_rate_limit_exceeded, SCAN_LIMIT
 
-class WebsiteScanFormTests(SimpleTestCase):
+class WebsiteScanFormTests(SimpleTestCase): # verify http/https URLs and rejection invalid or local URLs
 
     def test_valid_https_url(self):
         form = WebsiteScanForm(
@@ -49,7 +49,7 @@ class WebsiteScanFormTests(SimpleTestCase):
         form = WebsiteScanForm(data={"url": ""})
         self.assertFalse(form.is_valid())
 
-class ScanOwnershipTests(TestCase):
+class ScanOwnershipTests(TestCase): # verify scan ownership, guest session and account transfer
 
     def setUp(self):
         User = get_user_model()
@@ -222,8 +222,8 @@ class ScanOwnershipTests(TestCase):
         self.assertEqual(self.guest_scan.user, self.user_a)
         self.assertEqual(self.scan_b.user, self.user_b)
 
-class ScannerAndPDFTests(TestCase):
-    def setUp(self):
+class ScannerAndPDFTests(TestCase): # test scanner result processing, failure handling and PDF generation
+    def setUp(self): # axe-core findings for all severity levels
         self.sample_axe_results = {
             "violations": [
                 {
@@ -424,9 +424,8 @@ class ScannerAndPDFTests(TestCase):
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",},
     }
 )
-class ApplicationAccessibilityTests(StaticLiveServerTestCase):
-
-    def setUp(self):
+class ApplicationAccessibilityTests(StaticLiveServerTestCase): # automated axe-core checks for application in the live browser
+    def setUp(self): # create account and do scans for authenticated page checks
         User = get_user_model()
 
         self.user = User.objects.create_user(
@@ -515,7 +514,7 @@ class ApplicationAccessibilityTests(StaticLiveServerTestCase):
                 finally:
                     browser.close()
 
-        with ThreadPoolExecutor(max_workers=1) as executor:
+        with ThreadPoolExecutor(max_workers=1) as executor: # run Playwright in a different worker thread
             results = executor.submit(run_browser_test).result()
 
         violations = results["violations"]
@@ -560,7 +559,7 @@ class ApplicationAccessibilityTests(StaticLiveServerTestCase):
         )
 
 
-class ScannerSecurityTests(SimpleTestCase):
+class ScannerSecurityTests(SimpleTestCase): # verify URL validation, help link safety and browser request interception
 
     def test_rejects_localhost(self):
         self.assertFalse(
@@ -671,7 +670,7 @@ class ScannerSecurityTests(SimpleTestCase):
         route.abort.assert_not_called()
         response.dispose.assert_called_once()
 
-class ScanComparisonTests(TestCase):
+class ScanComparisonTests(TestCase): # verify historical scan selection, ownership and comparison calculations
     def setUp(self):
         User = get_user_model()
         self.user = User.objects.create_user(
@@ -720,7 +719,7 @@ class ScanComparisonTests(TestCase):
         minor=0,
         status="completed",
     ):
-        return Scan.objects.create(
+        return Scan.objects.create( # creat scan with adjustable severity counts and status
             user=user,
             url=url,
             status=status,
@@ -891,7 +890,7 @@ class ScanComparisonTests(TestCase):
         self.assertFalse(scans[self.other_site_scan.id].can_compare)  # only one scan exists for example.org
         self.assertNotIn(self.other_user_scan.id, scans)  # another user's scan must not appear
 
-class ScanRateLimitTests(TestCase):
+class ScanRateLimitTests(TestCase): # verify scan throttling and stops unnecessary scan creation
 
     @patch("scanner.views.scan_rate_limit_exceeded")
     @patch("scanner.views.scan_website")

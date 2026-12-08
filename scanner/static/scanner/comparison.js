@@ -3,7 +3,7 @@
     const svg = document.getElementById("progress-chart");
     if (!svg) {return;}
 
-    const data = JSON.parse(document.getElementById("comparison-chart-data").textContent);
+    const data = JSON.parse(document.getElementById("comparison-chart-data").textContent); // read embedded scan data two scans are needed
     if (data.length < 2) { return;}
 
     const namespace = "http://www.w3.org/2000/svg";
@@ -12,7 +12,7 @@
     const margin = {top: 25, right: 30, bottom: 55, left: 55};
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
-    const series = [
+    const series = [ // accessible severity representation
         { key: "critical", color: "#e21212", dash: "none", marker: "circle"},
         { key: "serious", color: "#c2410c", dash: "9 5", marker: "square" },
         { key: "moderate", color: "#a16207", dash: "2 5", marker: "triangle"  },
@@ -20,9 +20,9 @@
     ];
     const values = data.flatMap(item => series.map(s => Number(item[s.key]) || 0));
     const maximum = Math.max(1, ...values);
-    const axisMaximum = Math.max( 4, Math.ceil(maximum / 4) * 4);
+    const axisMaximum = Math.max( 4, Math.ceil(maximum / 4) * 4); // dynamic axis scaling 
 
-    function addElement(tag, attributes, text) {
+    function addElement(tag, attributes, text) { // create SVG in the right namespace and show them to the chart
         const element = document.createElementNS(namespace, tag );
         Object.entries(attributes).forEach(([name, value]) => {element.setAttribute(name, value);});
 
@@ -31,7 +31,7 @@
         return element;
     }
 
-    function addMarker(x, y, series) {
+    function addMarker(x, y, series) { // generate markers 
         const color = series.color;
 
         switch (series.marker) {
@@ -70,8 +70,8 @@
         }
     }
 
-    function xPosition(index) {return margin.left + (index / (data.length - 1)) * plotWidth;}
-    function yPosition(value) {return margin.top + plotHeight - (value / axisMaximum) * plotHeight;}
+    function xPosition(index) {return margin.left + (index / (data.length - 1)) * plotWidth;} // convert scan indices into horizontal SVG coordinates
+    function yPosition(value) {return margin.top + plotHeight - (value / axisMaximum) * plotHeight;} // invert the vertical scale because SVG increase downwards
 
     // horizontal grid lines and value labels
     for (let step = 0; step <= 4; step++) {

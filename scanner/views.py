@@ -14,12 +14,13 @@ from urllib.parse import urlsplit, urlunsplit
 import hashlib
 import logging
 
+# limit guests to five scan per ten minute
 SCAN_LIMIT = 5
 SCAN_WINDOW_SECONDS = 600
 
 logger = logging.getLogger(__name__)
 
-def scan_rate_limit_exceeded(request): 
+def scan_rate_limit_exceeded(request): # check and record scan requests 
     if request.user.is_authenticated:
         identifier = f"user:{request.user.id}"
     else:
@@ -60,7 +61,7 @@ def transfer_guest_scans(request, user): # transfer guest scans to user account
 
     request.session.pop("guest_scan_ids", None)
 
-class UserLoginView(LoginView):
+class UserLoginView(LoginView): # add Django login to transfer guest scans after registration
     template_name = "scanner/login.html"
 
     def form_valid(self, form):
@@ -80,7 +81,7 @@ def home(request):
                 form.add_error(None,
                     "You reached the scan limit. Please wait 10 minutes before trying again.")
             else:
-                scan_user = (   # Assign the scan to an account only if logged in
+                scan_user = (   # assign scan to account only if logged in
                     request.user
                     if request.user.is_authenticated
                     else None
@@ -91,7 +92,7 @@ def home(request):
                     status="pending",
                 )
                        
-                if not request.user.is_authenticated: # Guests can access their scans through their session
+                if not request.user.is_authenticated: # guests can access their scans through their session
                     guest_scan_ids = request.session.get("guest_scan_ids", [])
                     guest_scan_ids.append(scan.id)
                     request.session["guest_scan_ids"] = guest_scan_ids
@@ -122,7 +123,7 @@ def home(request):
     else:
         form = WebsiteScanForm()
     
-    if request.user.is_authenticated:  # Only registered users have personal scan history
+    if request.user.is_authenticated:  # only registered users have personal scan history
         scans = (  
             Scan.objects.filter(user=request.user)
             .defer("results")
@@ -140,17 +141,17 @@ def home(request):
     )
 
 def scan_results(request, scan_id):
-    if request.user.is_authenticated:# Registered users can access only their own scans
+    if request.user.is_authenticated:# registered users can access only their scans
         scan = get_object_or_404( # registered users
             Scan,
             id=scan_id,
             user=request.user,
         )
-    else: # Check the scan belongs to this guest session
+    else: # check the scan belongs to this guest session
         guest_scan_ids = request.session.get(
             "guest_scan_ids", []
         )
-        if scan_id not in guest_scan_ids: # guist users
+        if scan_id not in guest_scan_ids: # guest users
             raise Http404("Scan not found.")
         scan = get_object_or_404( 
             Scan,
@@ -263,9 +264,8 @@ def download_scan_pdf(request, scan_id):
     response["X-Content-Type-Options"] = "nosniff"
     return response
 
-def normalize_comparison_url(url):
+def normalize_comparison_url(url): # normalize URLs for grouping historical scans
     parsed = urlsplit(url.strip())
-
     scheme = parsed.scheme.lower()
     hostname = (parsed.hostname or "").lower().rstrip(".")
 
@@ -289,7 +289,7 @@ def normalize_comparison_url(url):
     ))
 
 
-@login_required(login_url="login")
+@login_required(login_url="login") # compare completed scans of same normalized webpage URL
 def scan_comparison(request, scan_id):
     base_scan = get_object_or_404(  # the starting scan must belong to the user
         Scan,
@@ -335,7 +335,7 @@ def scan_comparison(request, scan_id):
             "total": sum(counts.values()),
         })
 
-    # Default to comparing the two latest scans
+    # default to comparing the two latest scans
     first_scan = None
     second_scan = None
     comparison = None

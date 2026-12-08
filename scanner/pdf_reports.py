@@ -7,8 +7,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether,)
 
-def safe_text(value):
-    """ Escape untrusted website text before placing itinside a ReportLab Paragraph."""
+def safe_text(value): # escape untrusted website text before placing it inside a ReportLab Paragraph
     return escape(str(value if value is not None else "")) 
 
 
@@ -22,7 +21,7 @@ def generate_scan_pdf(scan):
         topMargin=20 * mm,
         bottomMargin=20 * mm,
         title="Website Accessibility Report",
-        author="WCAG Accessibility Analyzer",
+        author="Axesibility",
     )
 
     styles = getSampleStyleSheet()
@@ -91,7 +90,7 @@ def generate_scan_pdf(scan):
 
     results = scan.results or {} # read existing scan results
     summary = results.get("summary") or {}
-    if scan.status != "completed":
+    if scan.status != "completed": # do not show incomplete/failed scans
         add_heading("Scan Status")
         add_text("This scan did not complete successfully. No accessibility conclusions can be drawn."
         )
@@ -109,7 +108,7 @@ def generate_scan_pdf(scan):
             ["Passed checks", summary.get("passed", 0)],
             ["Checks requiring manual review",summary.get("manual_review", 0),],
         ]
-        table = Table(
+        table = Table(  # repeat header if summary table has multiple pages
             summary_rows,
             colWidths=[120 * mm, 45 * mm],
             repeatRows=1,
@@ -201,7 +200,7 @@ def generate_scan_pdf(scan):
                 nodes, start=1
             ):
                 targets = node.get("target") or []
-                if isinstance(targets, list):
+                if isinstance(targets, list): # make it into readable text
                     target_text = ", ".join(
                         str(target) for target in targets
                     )
@@ -260,16 +259,12 @@ def generate_scan_pdf(scan):
 
     add_heading("Important Limitations") # report limitations
     add_text(
-        "This report contains results from automated "
-        "accessibility testing. Automated tools cannot "
-        "detect every accessibility barrier. "
-        "Manual testing, keyboard testing, assistive "
-        "technology testing and expert review are "
-        "necessary for a comprehensive WCAG 2.2 assessment."
+        "This report has results from automated accessibility testing. "
+        "Automated tools cannot detect every accessibility barrier."
+        "Manual testing, keyboard testing, assistive technology testing and expert review are needed to have a correct and complete WCAG 2.2 assessment."
     )
     add_text(
-        "A passed automated check does not guarantee "
-        "that the website fully conforms to WCAG 2.2."
+        "An automated check is not a guarantee that the website is compliant with WCAG 2.2 guidelines."
     )
 
     def draw_footer(canvas, doc):   # footer with page numbers
@@ -279,11 +274,11 @@ def generate_scan_pdf(scan):
         canvas.drawString(18 * mm,12 * mm,"WCAG Accessibility Scanner",)
         canvas.drawRightString(A4[0] - 18 * mm,12 * mm,f"Page {doc.page}",)
         canvas.restoreState()
-    document.build(
+    document.build( # apply same footer to all pages
         story,
         onFirstPage=draw_footer,
         onLaterPages=draw_footer,
     )
-    pdf_bytes = buffer.getvalue()
+    pdf_bytes = buffer.getvalue()  # retrieve the completed PDF before releasing the memory buffer
     buffer.close()
     return pdf_bytes

@@ -85,11 +85,9 @@ http://127.0.0.1:8000/
 
 ## Testing
 
-Run the automated test suite using:
+Run the automated test suite using: bash python manage.py test
 
-bash python manage.py test
-
-The application has 59 automated tests covering functionality, accessibility, security restrictions, authentication, scan ownership, PDF generation, rate limiting and scan comparison.
+This application has 59 automated tests covering functionality, accessibility, security restrictions, authentication, scan ownership, PDF generation, rate limiting and scan comparison.
 
 ## Production Configuration
 
@@ -113,7 +111,7 @@ Production debugging must remain disabled, and secret keys must not be committed
 ## Future Improvements
 
 - Asynchronous accessibility scanning.
-- Real-time scan progress tracking.
+- Real time scan progress tracking.
 - Improved browser and network isolation.
 - Enhanced rate limiting for concurrent requests.
 - Expanded manual accessibility evaluation features.

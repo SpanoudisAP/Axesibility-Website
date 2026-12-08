@@ -139,9 +139,8 @@ textarea:focus-visible,
 summary:focus-visible {outline: 3px solid #b45309; outline-offset: 3px;}
 
 /* scan loading indicator */
-
 .scan-loading {display: flex; align-items: center; gap: 12px;}
-.scan-loading:not(:empty) {margin-top: 15px;}
+.scan-loading:not(.scan-spinner:not([hidden])) {margin-top: 15px;}
 .scan-spinner {width: 24px; height: 24px; flex-shrink: 0; border: 3px solid #cccccc; border-top-color: currentColor; border-radius: 50%; animation: scan-spin 1s linear infinite;}
 .scan-spinner[hidden] {display: none;}
 #scan-button:disabled {opacity: 0.7; cursor: not-allowed;}
@@ -163,12 +162,12 @@ summary:focus-visible {outline: 3px solid #b45309; outline-offset: 3px;}
 .comparison-legend {display: flex; flex-wrap: wrap; gap: 15px; margin: 15px 0;}
 .legend-item {display: inline-flex; align-items: center; gap: 7px;}
 .legend-line {display: inline-block; position: relative; width: 30px; border-top: 3px solid;}
-.legend-critical {border-color: #b91c1c; border-top-style: solid;}
+.legend-critical {border-color: #b91c1c; border-top-style: solid; color: #b91c1c}
 .legend-critical::after {border-radius: 50%;}
-.legend-serious {border-color: #c2410c; border-top-style: dashed;}
-.legend-moderate {border-color: #a16207; border-top-style: dotted;}
+.legend-serious {border-color: #c2410c; border-top-style: dashed; color: #c2410c;}
+.legend-moderate {border-color: #a16207; border-top-style: dotted; color: #a16207;}
 .legend-moderate::after {clip-path: polygon(50% 0, 100% 100%, 0 100%);}
-.legend-minor {border-color: #2563eb; border-top-style: dashed;}
+.legend-minor {border-color: #2563eb; border-top-style: dashed; color: #2563eb;}
 .legend-minor::after {transform: translate(-50%, -50%) rotate(45deg);}
 .legend-line::after {content: ""; position: absolute; top: -1.5px; left: 50%; width: 8px; height: 8px; transform: translate(-50%, -50%); background-color: currentColor;}
 .comparison-table {width: 100%; min-width: 480px; border-collapse: collapse;}
@@ -176,6 +175,10 @@ summary:focus-visible {outline: 3px solid #b45309; outline-offset: 3px;}
 .comparison-table td {padding: 12px; border: 1px solid #aaa; text-align: left;}
 .comparison-error {padding: 12px; border: 2px solid #a00000;}
 .comparison-note {margin-top: 15px;}
+.boarder-histab-critical{background-color:rgba(185, 28, 28, 0.4);}
+.boarder-histab-serious{background-color:rgba(194, 65, 12, 0.4);}
+.boarder-histab-moderate{background-color:rgba(161, 98, 7, 0.4);}
+.boarder-histab-minor{background-color:rgba(37, 99, 235, 0.4);}
 
 @keyframes scan-spin {
     to {transform: rotate(360deg);}

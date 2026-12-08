@@ -11,7 +11,7 @@ class Scan(models.Model):
         ("failed", "Failed"),
     ]
 
-    user = models.ForeignKey(
+    user = models.ForeignKey( # scans go to registered user if guest allow to be empry
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="scans",
